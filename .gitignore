@@ -1,0 +1,16 @@
+# 本机技能快照包含第三方资料和辅助脚本，单独保存，不随本仓库上传。
+技能库/
+清理候选清单.md
+.env
+.env.*
+!.env.example
+**/.venv/
+**/node_modules/
+**/__pycache__/
+*.mp4
+*.mov
+*.MOV
+*.wav
+*.mp3
+*.srt
+*.ass
