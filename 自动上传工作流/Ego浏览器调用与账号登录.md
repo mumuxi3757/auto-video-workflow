@@ -6,12 +6,12 @@
 
 1. 优先读取当前环境中的 `ego-browser` Skill；本机路径为 `C:/Users/31831/.agents/skills/ego-browser/SKILL.md`。按 Skill 执行 `ego-browser skill`，完整阅读当前版本的动态指南，包含结尾 `[ego-browser:skill] end of guide`。以当前 Skill 与动态指南为准，不依赖本文示例猜测未来 API。
 2. 本机安装的 Ego Lite 可执行程序为 `C:/Program Files/Citro Labs/ego lite/Application/ego.exe`；版本路径可能变更，先尝试 PATH 上的 `ego-browser`；若找不到，检查已安装程序、实际版本目录与当前用户 PATH，再使用存在的完整路径。命令未找到不等于程序未安装，不要重复安装。
-3. Windows PowerShell 示例：`& 'C:\Program Files\Citro Labs\ego lite\Application\0.6.3.17\ego-browser.exe' skill`。执行 Python/Node 脚本的参数传递以动态指南为准，Windows 含中文或多行脚本时应写 UTF-8 `.mjs` 文件，再用 `ego-browser nodejs -e "await import('file:///.../round.mjs')"` 运行。命令路径及脚本路径需使用本机实际值。
+3. Windows PowerShell 优先使用 `ego-browser skill`；若 PATH 中没有命令，再使用安装目录中当前版本的完整路径运行 `skill`。执行 Python/Node 脚本的参数传递以动态指南为准，Windows 含中文或多行脚本时应写 UTF-8 `.mjs` 文件，再用 `ego-browser nodejs -e "await import('file:///.../round.mjs')"` 运行。命令路径及脚本路径需使用本机实际值。
 
 ## 选择账号、打开平台
 
 1. 用户要求某个 Ego Lite 账号时，用动态指南的 `profiles()` 读取当前资料列表，按项目配置中的**名称**匹配；每次重新查询，禁止把 profile ID 当作跨设备或跨版本的固定值。其他账号也按实际列表匹配，不假设与 Edge ID 相同。
-2. 按当前指南创建或恢复当前任务的 TaskSpace；首次创建可指定查到的 `profileId`。记录返回的 TaskSpace ID，不为同一任务或故障重复创建新空间。一个平台使用一个标签页，保留用户已有页面；不要切换到 158 或其他账号。
+2. 按当前指南创建或恢复当前任务的 TaskSpace；首次创建可指定查到的 `profileId`。记录返回的 TaskSpace ID，不为同一任务或故障重复创建新空间。一个平台使用一个标签页，保留用户已有页面；不要切换到未指定的其他账号。
 3. 各平台创作者入口按项目配置填写。常见入口包括：
    - 抖音：[创作者中心](https://creator.douyin.com/creator-micro/content/manage?enter_from=publish)
    - 小红书：[创作服务平台](https://creator.xiaohongshu.com/new/home)
