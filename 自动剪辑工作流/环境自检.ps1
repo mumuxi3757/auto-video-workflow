@@ -1,14 +1,18 @@
 ﻿# 自动剪辑开工环境自检
-# 用途：Agent 每期开工第一件事运行；任何必需项不通过就停下并告知用户怎么做。
+# 用途：Agent 每期开工第一件事运行；默认自动恢复隐藏窗口或自动启动 ChatCut 桌面版，仅在自动修复仍失败时阻塞。
 # 用法（Windows PowerShell 5.1 或 PowerShell 7 均可）：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File "E:\自动剪辑\工具\环境自检.ps1"
 #   powershell -NoProfile -ExecutionPolicy Bypass -File "E:\自动剪辑\工具\环境自检.ps1" -Path "E:\...\4第二天"
 #   powershell -NoProfile -ExecutionPolicy Bypass -File "E:\自动剪辑\工具\环境自检.ps1" -Restore
+#   powershell -NoProfile -ExecutionPolicy Bypass -File "E:\自动剪辑\工具\环境自检.ps1" -NoAutoLaunch
 # 退出码：0 全部通过；1 存在阻塞项（需用户处理后再继续）
 
 param(
     [string]$Path = '',
-    [switch]$Restore
+    [switch]$Restore,
+    [switch]$NoAutoLaunch,
+    [string]$ChatCutExe = '',
+    [int]$LaunchTimeoutSec = 20
 )
 
 $ErrorActionPreference = 'Continue'
@@ -23,9 +27,19 @@ function Show-Results {
         Out-String -Width 200 | Write-Output
 }
 
-# ---------- 1. ChatCut 桌面窗口 ----------
-$chatcutProcs = @(Get-Process -Name ChatCut -ErrorAction SilentlyContinue)
-$visibleWin = @($chatcutProcs | Where-Object { $_.MainWindowHandle -ne 0 })
+function Resolve-ChatCutExe([string]$explicitPath) {
+    $candidates = New-Object System.Collections.ArrayList
+    if ($explicitPath) { [void]$candidates.Add($explicitPath) }
+    if ($env:CHATCUT_MCP_DESKTOP_EXE_PATH) { [void]$candidates.Add($env:CHATCUT_MCP_DESKTOP_EXE_PATH) }
+    [void]$candidates.Add('D:\ChatCut\ChatCut.exe')
+    if ($env:LOCALAPPDATA) { [void]$candidates.Add((Join-Path $env:LOCALAPPDATA 'Programs\ChatCut\ChatCut.exe')) }
+    if ($env:ProgramFiles) { [void]$candidates.Add((Join-Path $env:ProgramFiles 'ChatCut\ChatCut.exe')) }
+
+    foreach ($c in $candidates) {
+        if ($c -and (Test-Path -LiteralPath $c)) { return $c }
+    }
+    return ''
+}
 
 Add-Type @'
 using System;
@@ -42,12 +56,9 @@ public class CCWin {
 }
 '@
 
-if ($visibleWin.Count -gt 0) {
-    Add-Result 'ChatCut 桌面窗口' 'PASS' ("PID {0} 窗口「{1}」" -f $visibleWin[0].Id, $visibleWin[0].MainWindowTitle)
-}
-elseif ($chatcutProcs.Count -gt 0) {
-    $pids = @($chatcutProcs.Id)
-    $candidates = New-Object System.Collections.ArrayList
+function Find-HiddenChatCutWindows([int[]]$pids) {
+    $found = New-Object System.Collections.ArrayList
+    if (-not $pids -or $pids.Count -eq 0) { return $found }
     $cb = [CCWin+EnumProc]{
         param($h, $l)
         $sb = New-Object System.Text.StringBuilder 512
@@ -56,37 +67,88 @@ elseif ($chatcutProcs.Count -gt 0) {
         $pid2 = 0
         [void][CCWin]::GetWindowThreadProcessId($h, [ref]$pid2)
         if ($t -like 'ChatCut*' -and ($pids -contains $pid2)) {
-            [void]$candidates.Add([pscustomobject]@{ Handle = $h; Title = $t; PID = $pid2 })
+            [void]$found.Add([pscustomobject]@{ Handle = $h; Title = $t; PID = $pid2 })
         }
         return $true
     }
     [void][CCWin]::EnumWindows($cb, [IntPtr]::Zero)
+    return $found
+}
 
-    if ($candidates.Count -gt 0 -and $Restore) {
-        foreach ($c in $candidates) {
-            [void][CCWin]::ShowWindow($c.Handle, 9)
-            Start-Sleep -Milliseconds 300
-            [void][CCWin]::SetWindowPos($c.Handle, [IntPtr]::Zero, 80, 60, 1500, 950, 0x0040)
-            Start-Sleep -Milliseconds 300
-            [void][CCWin]::SetForegroundWindow($c.Handle)
-        }
-        $visibleWin = @(Get-Process -Name ChatCut -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
-        if ($visibleWin.Count -gt 0) {
-            Add-Result 'ChatCut 桌面窗口' 'PASS' ("窗口已恢复并置顶，PID {0}" -f $visibleWin[0].Id)
-        }
-        else {
-            Add-Result 'ChatCut 桌面窗口' 'BLOCKED' '窗口存在但无法恢复；请用户手动双击桌面 ChatCut 图标'
-        }
+function Restore-ChatCutWindows($windows) {
+    foreach ($c in $windows) {
+        [void][CCWin]::ShowWindow($c.Handle, 9)
+        Start-Sleep -Milliseconds 300
+        [void][CCWin]::SetWindowPos($c.Handle, [IntPtr]::Zero, 80, 60, 1500, 950, 0x0040)
+        Start-Sleep -Milliseconds 300
+        [void][CCWin]::SetForegroundWindow($c.Handle)
     }
-    elseif ($candidates.Count -gt 0) {
-        Add-Result 'ChatCut 桌面窗口' 'BLOCKED' '窗口存在但被隐藏或移到屏幕外；加 -Restore 重跑，或请用户手动打开窗口'
-    }
-    else {
-        Add-Result 'ChatCut 桌面窗口' 'BLOCKED' ("只有 headless 引擎在运行（PID {0}，命令行含 out/main/mcp/server.js）。GUI 与 headless 共用单实例锁不能共存：请用户结束 ChatCut 进程后手动打开桌面版" -f ($pids -join ','))
-    }
+    return @(Get-Process -Name ChatCut -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
+}
+
+# ---------- 1. ChatCut 桌面窗口 ----------
+$chatcutProcs = @(Get-Process -Name ChatCut -ErrorAction SilentlyContinue)
+$visibleWin = @($chatcutProcs | Where-Object { $_.MainWindowHandle -ne 0 })
+
+if ($visibleWin.Count -gt 0) {
+    Add-Result 'ChatCut 桌面窗口' 'PASS' ("PID {0} 窗口「{1}」" -f $visibleWin[0].Id, $visibleWin[0].MainWindowTitle)
 }
 else {
-    Add-Result 'ChatCut 桌面窗口' 'BLOCKED' 'ChatCut 未运行；请用户先打开 ChatCut 桌面版，再让 Agent 开工'
+    $restored = $false
+    if ($chatcutProcs.Count -gt 0) {
+        $candidates = Find-HiddenChatCutWindows @($chatcutProcs.Id)
+        if ($candidates.Count -gt 0) {
+            $visibleWin = Restore-ChatCutWindows $candidates
+            if ($visibleWin.Count -gt 0) {
+                Add-Result 'ChatCut 桌面窗口' 'PASS' ("已自动恢复并置顶，PID {0} 窗口「{1}」" -f $visibleWin[0].Id, $visibleWin[0].MainWindowTitle)
+                $restored = $true
+            }
+        }
+    }
+
+    if (-not $restored) {
+        if (-not $NoAutoLaunch) {
+            $exePath = Resolve-ChatCutExe $ChatCutExe
+            if ($exePath) {
+                # 经由 explorer.exe 启动，脱离当前终端 Job Object，避免命令结束后窗口被连带关闭；
+                # 不结束后台 ELECTRON_RUN_AS_NODE=1 的 MCP 桥接进程，确保当前会话 MCP 连接不中断。
+                Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f $exePath)
+                $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                while ($sw.Elapsed.TotalSeconds -lt $LaunchTimeoutSec) {
+                    $visibleWin = @(Get-Process -Name ChatCut -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
+                    if ($visibleWin.Count -gt 0) { break }
+                    Start-Sleep -Milliseconds 500
+                }
+                if ($visibleWin.Count -eq 0) {
+                    $procsNow = @(Get-Process -Name ChatCut -ErrorAction SilentlyContinue)
+                    $hiddenNow = Find-HiddenChatCutWindows @($procsNow.Id)
+                    if ($hiddenNow.Count -gt 0) {
+                        $visibleWin = Restore-ChatCutWindows $hiddenNow
+                    }
+                }
+                if ($visibleWin.Count -gt 0) {
+                    [void][CCWin]::SetForegroundWindow($visibleWin[0].MainWindowHandle)
+                    Add-Result 'ChatCut 桌面窗口' 'PASS' ("已自动启动桌面版（{0:N1}s），PID {1} 窗口「{2}」" -f $sw.Elapsed.TotalSeconds, $visibleWin[0].Id, $visibleWin[0].MainWindowTitle)
+                }
+                else {
+                    $pids = @((Get-Process -Name ChatCut -ErrorAction SilentlyContinue).Id)
+                    Add-Result 'ChatCut 桌面窗口' 'BLOCKED' ("已尝试自动启动 {0}，但等待 {1}s 后仍未出现可见主窗口（当前进程 PID: {2}）；请检查是否存在单实例锁冲突或手动双击打开桌面版" -f $exePath, $LaunchTimeoutSec, ($pids -join ','))
+                }
+            }
+            else {
+                Add-Result 'ChatCut 桌面窗口' 'BLOCKED' '未找到 ChatCut.exe 安装路径，无法自动启动；请传入 -ChatCutExe 或手动打开桌面版'
+            }
+        }
+        else {
+            if ($chatcutProcs.Count -gt 0) {
+                $pids = @($chatcutProcs.Id)
+                Add-Result 'ChatCut 桌面窗口' 'BLOCKED' ("无可见桌面窗口（当前仅后台进程 PID {0}，已指定 -NoAutoLaunch）；去掉 -NoAutoLaunch 可自动拉起桌面版" -f ($pids -join ','))
+            }
+            else {
+                Add-Result 'ChatCut 桌面窗口' 'BLOCKED' 'ChatCut 未运行（已指定 -NoAutoLaunch）；去掉 -NoAutoLaunch 可自动拉起桌面版'
+            }
+        }
+    }
 }
 
 # ---------- 2. ffmpeg / ffprobe ----------
