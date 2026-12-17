@@ -5,7 +5,7 @@
 ## 第一次接手
 
 1. 优先读取当前环境中的 `ego-browser` Skill；本机路径为 `C:/Users/31831/.agents/skills/ego-browser/SKILL.md`。按 Skill 执行 `ego-browser skill`，完整阅读当前版本的动态指南，包含结尾 `[ego-browser:skill] end of guide`。以当前 Skill 与动态指南为准，不依赖本文示例猜测未来 API。
-2. 本机安装的 Ego Lite 可执行程序为 `C:/Program Files/Citro Labs/ego lite/Application/ego.exe`；版本路径可能变更，先尝试 PATH 上的 `ego-browser`；若找不到，检查已安装程序、实际版本目录与当前用户 PATH，再使用存在的完整路径。命令未找到不等于程序未安装，不要重复安装。
+2. 本机安装的 Ego Lite 可执行程序为 `C:/Program Files/Citro Labs/ego lite/Application/ego.exe`；版本路径可能变更，先尝试 PATH 上的 `ego-browser`；若找不到，检查已安装程序、实际版本目录与当前用户 PATH，再使用存在的完整路径。命令未找到不等于程序未安装，不要重复安装。**若 Ego Lite 未打开，无需让用户手动启动**：运行 `powershell -NoProfile -ExecutionPolicy Bypass -File "E:\自动剪辑\工具\启动EgoLite.ps1"`（内部经由 `explorer.exe` 脱离终端 Job Object 自动启动 `ego.exe` 并等待可见窗口就绪），确认窗口存活后再调用 `ego-browser nodejs`。
 3. Windows PowerShell 优先使用 `ego-browser skill`；若 PATH 中没有命令，再使用安装目录中当前版本的完整路径运行 `skill`。执行 Python/Node 脚本的参数传递以动态指南为准，Windows 含中文或多行脚本时应写 UTF-8 `.mjs` 文件，再用 `ego-browser nodejs -e "await import('file:///.../round.mjs')"` 运行。命令路径及脚本路径需使用本机实际值。
 
 ## 选择账号、打开平台
