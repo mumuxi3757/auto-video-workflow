@@ -1,16 +1,38 @@
-# 本机技能快照包含第三方资料和辅助脚本，单独保存，不随本仓库上传。
+# 本机技能快照包含第三方资料和辅助脚本，单独保存，不随本仓库上传
 技能库/
+**/技能库/
+
+# 本地清理草稿与临时文件
 清理候选清单.md
+*.log
+*.tmp
+
+# 密钥、环境变量与登录凭据
 .env
 .env.*
 !.env.example
+*.key
+*.pem
+*cookies*
+*credentials*
+
+# 语言与依赖缓存
 **/.venv/
 **/node_modules/
 **/__pycache__/
+**/.runtime/
+
+# 大体积音视频与字幕产出
 *.mp4
 *.mov
 *.MOV
+*.mkv
+*.avi
 *.wav
 *.mp3
+*.m4a
+*.flac
 *.srt
 *.ass
+*.bin
+*.gguf
