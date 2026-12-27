@@ -84,7 +84,7 @@
 | **核心剪辑引擎** | **ChatCut Desktop + ChatCut MCP / Skills** | 可编辑时间线、云端语音转写、独立字幕轨、Motion Graphic（进度条/双行片头）、正式成片导出 | 安装 ChatCut 桌面版（本机默认 `D:\ChatCut\ChatCut.exe`），并在 Agent 宿主中连接 `chatcut-desktop-mcp` |
 | **音视频探测与核验** | **FFmpeg & ffprobe** | 读取素材分辨率/帧率/方向、无损截帧、测量 `ebur128` 响度（LUFS / True Peak）、导出终验 | 安装 FFmpeg 完整版（如 `winget install Gyan.FFmpeg`）并加入系统 `PATH`，确保终端可直接运行 `ffmpeg`、`ffprobe` |
 | **封面派生与脚本** | **Python 3 + Pillow (`PIL`)** | 基于已确认 3:4 母版等比缩放 + 同源模糊扩边，无拉伸派生 6 平台 10 张封面及 `<2MB` YouTube Shorts JPG | 安装 Python 3.10+ 并执行 `pip install pillow` |
-| **浏览器自动化（上传必备）** | **Ego Lite 浏览器 + `ego-browser` Skill** | 多账号 Profile 隔离、多 TaskSpace 并发打开六平台创作者后台填单与传封面 | 安装 Ego Lite（本机默认 `C:\Program Files\Citro Labs\ego lite\Application\ego.exe`），安装 `ego-browser` CLI/Skill，并为各运营账号建立独立 Profile 与桌面快捷方式（如 `Ego - 187学习技能.lnk`） |
+| **浏览器自动化（上传必备）** | **Ego Lite 浏览器 + `ego-browser` Skill** | 多账号 Profile 隔离、多 TaskSpace 并发打开六平台创作者后台填单与传封面 | 安装 Ego Lite（本机默认 `C:\Program Files\Citro Labs\ego lite\Application\ego.exe`），安装 `ego-browser` CLI/Skill，并为各运营账号建立独立 Profile 与桌面快捷方式（如 `Ego - 173学习技能.lnk`） |
 | **前端 / 脚本运行环境** | **Node.js (v18+)** | 运行 Ego 浏览器自动化 `.mjs` 脚本、ChatCut 修复脚本及 TSX/Remotion 模板 | 安装 Node.js LTS（`winget install OpenJS.NodeJS.LTS`） |
 
 ### 2. 本仓库自带的轻量脚本（已收录在 `本机工具脚本/`）

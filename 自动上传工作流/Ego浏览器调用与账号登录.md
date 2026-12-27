@@ -18,7 +18,7 @@
    - 快手：[创作者服务平台](https://cp.kuaishou.com/article/publish/video?origin=www.kuaishou.com&source=PROFILE)
    - 哔哩哔哩：[创作中心](https://member.bilibili.com/platform/home)
    - YouTube：[YouTube Studio](https://studio.youtube.com/)，实际使用的频道需另行核对。
-   - 微信视频号：[视频号助手](https://channels.weixin.qq.com/)（登录后位于 `/platform`，发表视频入口 `/platform/post/create`），须核对页面显示的实际视频号名称与视频号 ID（如 187 学习技能「Profile 3」对应「进步的阿威huy」）。微信网页登录态有有效期限制，遇微信扫码登录页须立刻交还用户扫码。
+   - 微信视频号：[视频号助手](https://channels.weixin.qq.com/)（登录后位于 `/platform`，发表视频入口 `/platform/post/create`），须核对页面显示的实际视频号名称与视频号 ID（如 173 学习技能「Profile 3」对应「进步的阿威huy」）。微信网页登录态有有效期限制，遇微信扫码登录页须立刻交还用户扫码。
 
    这些是入口，不证明当前账号已登录或上传页可用。根据项目配置增减平台（2026-12-25 起已正式纳入微信视频号，废止旧的“不要打开视频号”规则）。平台身份以当前页面核对结果为准。
 4. 需要用户登录时，先打开需要的页面并记录成功和失败；按照动态指南调用 `task.handOff()` 交还控制，然后停止操作，告诉用户具体需要在哪些页面登录（含微信视频号管理员微信扫码）。登录信息、扫码、验证码和授权由用户直接在官方页面处理，不索要密码或把 Cookie、密钥写入项目。用户完成并明确告知后，按指南在**同一 TaskSpace** 重新取得控制（示例为 `takeOverTaskSpace`，以当前文档为准），检查各页登录状态、实际平台账号、YouTube 频道及微信视频号名称与 ID。不可将打开网页或浏览器资料名称当成身份验证。
